@@ -18,6 +18,7 @@ const KINDS = {
   markdown: { name: "Markdown", re: /\.(md|markdown|mdx)$/i, language: "markdown", views: ["render", "source"] },
   yaml: { name: "YAML", re: /\.ya?ml$/i, language: "yaml", views: ["tree", "source"], parse: parseYaml },
   json: { name: "JSON", re: /\.(json|jsonc|geojson)$/i, language: "json", views: ["tree", "source"], parse: parseJson },
+  text: { name: "Text", re: /\.(txt|log)$/i, language: "txt", views: ["source"] },
 };
 const kindOf = (path) => Object.values(KINDS).find((k) => k.re.test(path)) ?? null;
 
