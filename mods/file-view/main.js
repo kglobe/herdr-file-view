@@ -1,7 +1,7 @@
 // file-view: shows Markdown rendered and YAML/JSON as a collapsible tree, and reloads whenever the
-// file changes on disk. Open it with Cmd/Ctrl-click on a path in a terminal, from the palette
-// ("Open file viewer…"), or with
-//   herdr-app do pane.split --direction right --mod file-view --props '{"file":"/path/to/file.yaml"}'
+// file changes on disk. Open it with Cmd/Ctrl-click on a path in a terminal (a new tab), from the
+// palette ("Open file viewer…"), or with
+//   herdr-app do tab.new --mod file-view --props '{"file":"/path/to/file.yaml"}'
 //
 // Adding a format: an entry in KINDS with its extensions, the editor language for Source, and either
 // `parse` (text → nodes, shown by tree.js) or a view of its own in `body()`.
@@ -12,6 +12,7 @@ import { parseYaml } from "./yaml.js";
 import { parseJson } from "./json.js";
 import { treeRows } from "./tree.js";
 import { strings, detectLang } from "./i18n.js";
+import { slashes, dirname, basename, resolve, openCmd } from "./paths.js";
 
 const KINDS = {
   markdown: { name: "Markdown", re: /\.(md|markdown|mdx)$/i, language: "markdown", views: ["render", "source"] },
@@ -21,18 +22,8 @@ const KINDS = {
 const kindOf = (path) => Object.values(KINDS).find((k) => k.re.test(path)) ?? null;
 
 const OPEN_DEPTH = 2; // trees start with their first two levels open
-const dirname = (p) => p.slice(0, p.lastIndexOf("/")) || "/";
-const basename = (p) => p.slice(p.lastIndexOf("/") + 1);
 const hhmmss = (d) => d.toTimeString().slice(0, 8);
-
-function resolve(base, rel) {
-  const out = [];
-  for (const s of (rel.startsWith("/") ? rel : `${base}/${rel}`).split("/")) {
-    if (s === "" || s === ".") continue;
-    if (s === "..") out.pop(); else out.push(s);
-  }
-  return "/" + out.join("/");
-}
+const openOut = (target) => exec(...openCmd(window()?.platform, target));
 
 export default class FileView extends View {
   init(_props, cx) {
@@ -46,7 +37,7 @@ export default class FileView extends View {
 
   open(file, cx, push = true) {
     if (push && this.file) this.history.push(this.file);
-    this.file = file;
+    this.file = file && slashes(file);
     this.kind = file ? kindOf(file) : null;
     this.mode = this.kind?.views[0] ?? "source";
     this.text = null;
@@ -116,11 +107,11 @@ export default class FileView extends View {
 
   // Markdown links: supported files open here (← returns); anything else opens with the system.
   onLink(url, cx) {
-    if (/^[a-z][a-z0-9+.-]*:/i.test(url) && !url.startsWith("file:")) { exec("open", [url]); return; }
+    if (/^[a-z][a-z0-9+.-]*:/i.test(url) && !url.startsWith("file:")) { openOut(url); return; }
     let path = decodeURIComponent(url.replace(/^file:\/\//, "")).replace(/#.*$/, "");
     if (!path) return;
     path = resolve(dirname(this.file), path);
-    if (kindOf(path)) this.open(path, cx); else exec("open", [path]);
+    if (kindOf(path)) this.open(path, cx); else openOut(path);
   }
 
   // Tree state for tree.js.

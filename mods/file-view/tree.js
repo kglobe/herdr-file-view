@@ -1,7 +1,8 @@
 // The collapsible tree shared by YAML and JSON (nodes from yaml.js / json.js).
 import { div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { exec } from "herdr";
+import { exec, window } from "herdr";
+import { openCmd } from "./paths.js";
 
 export const MAX_ROWS = 4000;
 const deref = (n) => (n.t === "alias" ? n.node : n);
@@ -89,7 +90,7 @@ export function treeRows(doc, ui, t) {
     const url = isUrl(text);
     const value = div().flex_1().min_w(0).whitespace_normal().text_color(url ? t.accent : color)
       .child(n.t === "str" && text === "" ? '""' : text);
-    if (url) value.id(`u-${path}`).cursor_pointer().hover((s) => s.underline()).on_click(() => exec("open", [text]));
+    if (url) value.id(`u-${path}`).cursor_pointer().hover((s) => s.underline()).on_click(() => exec(...openCmd(window()?.platform, text)));
     return head.child(value).when(!!note, (el) => el.child(noteEl(note)));
   };
 

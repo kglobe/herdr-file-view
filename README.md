@@ -27,12 +27,16 @@ git clone https://github.com/RodolfoFerro/herdr-file-view
 
 ## Use
 
-- **Cmd/Ctrl-click** a supported path in a terminal: it opens in a pane to the right.
+- **Cmd/Ctrl-click** a supported path in a terminal: it opens in a new tab named after the file.
 - **Command palette → "Open file viewer…"** opens an empty viewer with an `Open…` button.
 - **From a script:**
   ```sh
-  herdr-app do pane.split --direction right --mod file-view --props '{"file":"/abs/path/config.yaml"}'
+  herdr-app do tab.new --mod file-view --props '{"file":"/abs/path/config.yaml"}'
   ```
+
+Fork changes: clicks open a tab instead of a right split, and Windows paths (`D:\…`, `D:/…`) work for
+reloading, relative Markdown links and the system opener (`explorer`). Path helpers live in
+`mods/file-view/paths.js`; `node test_paths.mjs` checks them.
 
 In trees, click a row to fold or unfold it. **Expand** and **Collapse** act on everything, folded rows show
 a one-line summary (`{ name: forecast, retries: 3, … }`), and URLs open on click.
@@ -49,7 +53,7 @@ The interface follows the system language: English or Spanish.
 - The YAML and JSON readers are small ones written for viewing, with no dependencies. They follow
   YAML 1.2 (`yes` and `on` stay strings). Rare YAML features (complex `?` keys, multi-line flow keys)
   show a parse error. Use Source for those.
-- External links use macOS `open`. It reads only the files it shows. No network access.
+- External links use the system opener (`open`, `xdg-open` or `explorer`). It reads only the files it shows. No network access.
 
 [RECIPE.md](RECIPE.md) is the full brief for rebuilding the mod from scratch, in Herdr's sharing format.
 
