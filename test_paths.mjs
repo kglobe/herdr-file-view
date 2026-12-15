@@ -1,6 +1,15 @@
 // node test_paths.mjs
 import assert from "node:assert/strict";
-import { slashes, dirname, basename, resolve, openCmd } from "./mods/file-view/paths.js";
+import { slashes, dirname, basename, resolve, openCmd, candidates } from "./mods/file-view/paths.js";
+
+// clicked links: Herdr can drop the drive; try cwd's drive, then C:, D:
+assert.deepEqual(candidates({ path: "/Users/u/a.md", raw: "/Users/u/a.md" }, "D:/GitHub/x"),
+  ["D:/Users/u/a.md", "C:/Users/u/a.md", "/Users/u/a.md"]);
+assert.deepEqual(candidates({ path: null, raw: "/Users/u/a.md" }, "C:/w"), ["C:/Users/u/a.md", "D:/Users/u/a.md", "/Users/u/a.md"]);
+assert.deepEqual(candidates({ path: "C:\\Users\\u\\a.md", raw: "C:/Users/u/a.md:12" }), ["C:/Users/u/a.md"]);
+assert.deepEqual(candidates({ path: null, raw: "file:///C:/Users/u/a.md" }), ["C:/Users/u/a.md"]);
+assert.deepEqual(candidates({ path: "/home/u/a.md", raw: "/home/u/a.md" }, "/home/u"), ["C:/home/u/a.md", "D:/home/u/a.md", "/home/u/a.md"]);
+assert.deepEqual(candidates({ path: null, raw: "a.md" }), []);
 
 assert.equal(slashes("D:\\GitHub\\a\\plan.md"), "D:/GitHub/a/plan.md");
 assert.equal(dirname("D:/GitHub/a/plan.md"), "D:/GitHub/a");

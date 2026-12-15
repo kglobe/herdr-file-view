@@ -17,6 +17,22 @@ export function openCmd(platform, target) {
   return [platform === "linux" ? "xdg-open" : "open", [target]];
 }
 
+// Files a clicked terminal link may mean, most likely first. Herdr's plain-path detector can drop
+// a Windows drive ("C:/x/a.md" arrives as "/x/a.md"), so a driveless path also tries the cwd's drive, C: and D:.
+export function candidates(link, cwd = "") {
+  const raw = slashes(link.raw ?? "").replace(/^file:\/*/i, "").replace(/:\d+(:\d+)?$/, "");
+  const p = slashes(link.path ?? "") || (raw.startsWith("/") ? raw : "");
+  const out = [];
+  if (/^[a-z]:\//i.test(raw)) out.push(raw);
+  if (/^[a-z]:\//i.test(p)) out.push(p);
+  else if (p.startsWith("/")) {
+    const drive = cwd.match(/^[a-z]:/i)?.[0];
+    for (const d of [drive, "C:", "D:"]) if (d) out.push(d.toUpperCase() + p);
+    out.push(p);
+  }
+  return [...new Set(out)];
+}
+
 export function resolve(base, rel) {
   const out = [];
   const abs = rel.startsWith("/") || /^[a-z]:\//i.test(rel);
