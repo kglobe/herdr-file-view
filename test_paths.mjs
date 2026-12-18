@@ -1,6 +1,15 @@
 // node test_paths.mjs
 import assert from "node:assert/strict";
-import { slashes, dirname, basename, resolve, openCmd, candidates } from "./mods/file-view/paths.js";
+import { slashes, dirname, basename, resolve, openCmd, candidates, fromWsl } from "./mods/file-view/paths.js";
+
+// links clicked in a WSL terminal, as Windows paths
+assert.equal(fromWsl("/home/u/GitHub/a/.x/p.md"), "W:/GitHub/a/.x/p.md");
+assert.equal(fromWsl("/home/u"), "W:/");
+assert.equal(fromWsl("/mnt/c/Users/u/a.md"), "C:/Users/u/a.md");
+assert.equal(fromWsl("/mnt/d"), "D:/");
+assert.equal(fromWsl("/tmp/a.md"), null);
+assert.equal(fromWsl("C:/home/u/a.md"), null);
+assert.deepEqual(candidates({ path: "/home/u/a.md", raw: "/home/u/a.md" }, "/home/u").map(fromWsl).filter(Boolean), ["W:/a.md"]);
 
 // clicked links: Herdr can drop the drive; try cwd's drive, then C:, D:
 assert.deepEqual(candidates({ path: "/Users/u/a.md", raw: "/Users/u/a.md" }, "D:/GitHub/x"),

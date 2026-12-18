@@ -33,6 +33,15 @@ export function candidates(link, cwd = "") {
   return [...new Set(out)];
 }
 
+// A path from the WSL machine as Windows sees it: /mnt/c/x → C:/x, the WSL home → W:/ (subst at login).
+// shortcut: other WSL paths (/tmp, /etc) give null and pass to the usual opener; use \\wsl.localhost if needed.
+export function fromWsl(p) {
+  const m = p.match(/^\/mnt\/([a-z])(\/.*)?$/i);
+  if (m) return m[1].toUpperCase() + ":" + (m[2] ?? "/");
+  const h = p.match(/^\/home\/[^/]+(\/.*)?$/);
+  return h ? "W:" + (h[1] ?? "/") : null;
+}
+
 export function resolve(base, rel) {
   const out = [];
   const abs = rel.startsWith("/") || /^[a-z]:\//i.test(rel);
