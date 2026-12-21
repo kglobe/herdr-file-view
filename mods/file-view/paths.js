@@ -20,7 +20,10 @@ export function openCmd(platform, target) {
 // Files a clicked terminal link may mean, most likely first. Herdr's plain-path detector can drop
 // a Windows drive ("C:/x/a.md" arrives as "/x/a.md"), so a driveless path also tries the cwd's drive, C: and D:.
 export function candidates(link, cwd = "") {
-  const raw = slashes(link.raw ?? "").replace(/^file:\/*/i, "").replace(/:\d+(:\d+)?$/, "");
+  let raw = slashes(link.raw ?? "");
+  // file:///home/x → /home/x, file:///C:/x → C:/x, percent-decoded (OSC 8 links from agents)
+  if (/^file:/i.test(raw)) raw = safeDecode(raw.replace(/^file:(\/\/localhost)?\/*/i, "/").replace(/^\/([a-z]:\/)/i, "$1"));
+  raw = raw.replace(/:\d+(:\d+)?$/, "");
   const p = slashes(link.path ?? "") || (raw.startsWith("/") ? raw : "");
   const out = [];
   if (/^[a-z]:\//i.test(raw)) out.push(raw);
@@ -29,8 +32,17 @@ export function candidates(link, cwd = "") {
     const drive = cwd.match(/^[a-z]:/i)?.[0];
     for (const d of [drive, "C:", "D:"]) if (d) out.push(d.toUpperCase() + p);
     out.push(p);
+  } else if (!out.length && cwd && (p || raw)) {
+    // relative to the terminal's cwd; "~/" only when cwd shows the home (/home/<user>/…)
+    const rel = p || raw, home = cwd.match(/^\/home\/[^/]+/)?.[0];
+    if (!rel.startsWith("~")) out.push(resolve(cwd, rel));
+    else if (home && rel.startsWith("~/")) out.push(home + rel.slice(1));
   }
   return [...new Set(out)];
+}
+
+function safeDecode(s) {
+  try { return decodeURIComponent(s); } catch { return s; } // a stray % stays as typed
 }
 
 // A path from the WSL machine as Windows sees it: /mnt/c/x → C:/x, the WSL home → W:/ (subst at login).

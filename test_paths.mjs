@@ -19,6 +19,16 @@ assert.deepEqual(candidates({ path: "C:\\Users\\u\\a.md", raw: "C:/Users/u/a.md:
 assert.deepEqual(candidates({ path: null, raw: "file:///C:/Users/u/a.md" }), ["C:/Users/u/a.md"]);
 assert.deepEqual(candidates({ path: "/home/u/a.md", raw: "/home/u/a.md" }, "/home/u"), ["C:/home/u/a.md", "D:/home/u/a.md", "/home/u/a.md"]);
 assert.deepEqual(candidates({ path: null, raw: "a.md" }), []);
+// relative links resolve against the terminal's cwd, "~/" against the home in it
+assert.deepEqual(candidates({ path: null, raw: "docs/req/R-01.md" }, "/home/u/repo"), ["/home/u/repo/docs/req/R-01.md"]);
+assert.deepEqual(candidates({ path: "docs/a.md", raw: "docs/a.md:3" }, "D:/GitHub/x"), ["D:/GitHub/x/docs/a.md"]);
+assert.deepEqual(candidates({ path: null, raw: "~/0-icsc/w.md" }, "/home/u/repo"), ["/home/u/0-icsc/w.md"]);
+assert.deepEqual(candidates({ path: null, raw: "~/w.md" }, "D:/x"), []);
+// OSC 8 file URIs from agents keep their leading slash and are decoded, never joined to the cwd
+assert.deepEqual(candidates({ path: null, raw: "file:///home/u/k/docs/a.md" }, "/home/u/k").map(fromWsl).filter(Boolean), ["W:/k/docs/a.md"]);
+assert.deepEqual(candidates({ path: null, raw: "file:///home/u/k/%E4%BA%A4%E6%8E%A5.md" }, "/home/u/k").map(fromWsl).filter(Boolean), ["W:/k/交接.md"]);
+assert.deepEqual(candidates({ path: null, raw: "file://localhost/home/u/a.md" }, "/x").at(-1), "/home/u/a.md");
+assert.deepEqual(candidates({ path: null, raw: "docs/a.md" }, "/home/u/repo").map(fromWsl).filter(Boolean), ["W:/repo/docs/a.md"]);
 
 assert.equal(slashes("D:\\GitHub\\a\\plan.md"), "D:/GitHub/a/plan.md");
 assert.equal(dirname("D:/GitHub/a/plan.md"), "D:/GitHub/a");
